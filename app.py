@@ -23,25 +23,26 @@ SOURCE_URL = "https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytic
 CSV_URL = "http://www.minethatdata.com/Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv"
 
 st.set_page_config(page_title="CampaignLens", page_icon="📨", layout="wide")
-st.markdown("""
-<style>
-  .block-container {max-width: 1240px; padding-top: 2rem;}
-  [data-testid="stMetric"] {background:#f7f8fa; border:1px solid #e6e8ec; padding:1rem; border-radius:.6rem;}
-  .caveat {border-left:4px solid #536d8f; padding:.7rem 1rem; background:#f4f7fb; margin:.8rem 0 1.2rem;}
-</style>
-""", unsafe_allow_html=True)
 
 st.title("CampaignLens")
-st.caption("Email campaign KPI & incrementality assistant")
+st.caption("A small student project for comparing email campaign groups")
 st.write(
-    "Compare customer outcomes for the Mens E-Mail, Womens E-Mail, and No E-Mail assigned groups "
-    "in Kevin Hillstrom's MineThatData experiment."
+    "This app compares three groups from the Hillstrom email experiment: "
+    "Mens E-Mail, Womens E-Mail, and No E-Mail."
 )
-st.markdown(
-    f'<div class="caveat"><b>Data caveat:</b> assignment does not prove delivery, an open, or a click. '
-    f'These are observed two-week outcomes, not profit or ROI. <a href="{SOURCE_URL}">Publisher description</a>.</div>',
-    unsafe_allow_html=True,
+st.info(
+    "Important: the data tells us which email group a customer was assigned to. "
+    "It does not tell us whether the customer opened or clicked an email."
 )
+st.markdown(f"[Dataset description]({SOURCE_URL})")
+
+with st.expander("How this project works"):
+    st.write(
+        "1. Pandas reads and checks the CSV file.\n"
+        "2. Python functions calculate the KPIs.\n"
+        "3. Streamlit displays tables, filters, and charts.\n"
+        "4. The optional AI assistant can only read results from those KPI functions."
+    )
 
 with st.sidebar:
     st.header("Data")
@@ -76,7 +77,7 @@ with st.sidebar:
         chosen = st.multiselect(column.replace("_", " ").title(), options)
         if chosen:
             filters[column] = chosen
-    st.caption("Filters apply to comparisons, breakdowns, and exports. The quality profile describes the full file.")
+    st.caption("The selected filters are also used in the report and AI tab.")
 
 filtered = apply_filters(frame, filters)
 if filtered.empty:
@@ -84,17 +85,17 @@ if filtered.empty:
     st.stop()
 
 overview_tab, comparison_tab, breakdown_tab, assistant_tab, report_tab = st.tabs(
-    ["Data overview", "Campaign comparison", "Segment breakdown", "Assistant", "Report"]
+    ["1. Data", "2. Compare groups", "3. Breakdowns", "4. Ask AI", "5. Export"]
 )
 
 with overview_tab:
-    st.subheader("Data overview")
+    st.subheader("What is in the dataset?")
     cols = st.columns(4)
     cols[0].metric("Customer rows", f"{profile.row_count:,}")
     cols[1].metric("Assigned groups", len(profile.group_counts))
     cols[2].metric("Missing cells", f"{sum(profile.missing_values.values()):,}")
     cols[3].metric("Exact duplicate rows", f"{profile.duplicate_rows:,}")
-    st.caption("Exact duplicates are retained: the source has no customer ID, so identical records may be different customers.")
+    st.caption("I keep duplicate-looking rows because the file has no customer ID, so I cannot prove they are mistakes.")
     counts = pd.DataFrame({"Assigned group": profile.group_counts.keys(), "Customers": profile.group_counts.values()})
     st.bar_chart(counts.set_index("Assigned group"), horizontal=True, color="#3d648c")
     with st.expander("Quality details"):
@@ -110,19 +111,47 @@ def format_table(table: pd.DataFrame, metric: str) -> pd.io.formats.style.Styler
     return table.style.format(formats, na_rep="—")
 
 with comparison_tab:
-    st.subheader("Campaign comparison")
-    metric = st.selectbox("KPI", METRICS.keys(), format_func=METRICS.get, key="comparison_metric")
+    st.subheader("Compare the three assigned groups")
+
+    # Show the main business metrics together before the detailed comparison.
+    summary_kpis = group_kpis(filtered).set_index("segment")
+    st.markdown("#### Important metric graphs")
+    st.caption("Each bar represents the result for one assigned group after applying the sidebar filters.")
+
+    rate_left, rate_right = st.columns(2)
+    with rate_left:
+        st.write("**Visit rate**")
+        st.bar_chart(summary_kpis[["visit_rate"]], color="#4C78A8")
+        st.caption("Customers who visited ÷ customers in the group")
+    with rate_right:
+        st.write("**Purchase rate**")
+        st.bar_chart(summary_kpis[["purchase_rate"]], color="#F58518")
+        st.caption("Customers who purchased ÷ customers in the group")
+
+    spend_left, spend_right = st.columns(2)
+    with spend_left:
+        st.write("**Average spend per customer**")
+        st.bar_chart(summary_kpis[["average_spend_per_customer"]], color="#54A24B")
+        st.caption("Total observed spend ÷ customers in the group")
+    with spend_right:
+        st.write("**Total observed spend**")
+        st.bar_chart(summary_kpis[["total_observed_spend"]], color="#B279A2")
+        st.caption("Total spending observed during the two-week period")
+
+    st.divider()
+    st.markdown("#### Detailed comparison and lift")
+    metric = st.selectbox("Choose a KPI", METRICS.keys(), format_func=METRICS.get, key="comparison_metric")
     comparison = compare_groups(frame, metric, GROUPS, filters)
     st.dataframe(format_table(comparison, metric), width="stretch", hide_index=True)
     chart = comparison.set_index("segment")[[metric]].rename(columns={metric: METRICS[metric]})
     st.bar_chart(chart, color="#3d648c")
     st.caption(
-        "Rates and average spend use all customers in each assigned group as the denominator. "
-        "Relative lift is undefined when the control value is zero; the control row has no lift value."
+        "The customer count is the denominator. Lift compares an email group with the No E-Mail group. "
+        "If the control value is zero, relative lift cannot be calculated."
     )
 
 with breakdown_tab:
-    st.subheader("Segment breakdown")
+    st.subheader("Look at smaller customer groups")
     if not available_attributes:
         st.info("No supported breakdown attributes are present in this file.")
     else:
@@ -130,11 +159,11 @@ with breakdown_tab:
         breakdown_metric = st.selectbox("KPI", METRICS.keys(), format_func=METRICS.get, key="breakdown_metric")
         breakdown = breakdown_by_segment(frame, breakdown_metric, attribute, GROUPS, filters)
         st.dataframe(format_table(breakdown, breakdown_metric), width="stretch", hide_index=True)
-        st.caption("Customer counts are shown so small slices remain visible. Interpret small groups cautiously.")
+        st.caption("Always check the customer count. A result from a small group is less reliable.")
 
 with assistant_tab:
-    st.subheader("Evidence-backed assistant")
-    st.caption("Try: “Compare purchase rate for both email groups with control” or “Break down visit rate by channel.”")
+    st.subheader("Ask a question about the results")
+    st.caption("Example: “Compare purchase rate for both email groups with the control group.”")
     if not os.getenv("OPENAI_API_KEY") or not os.getenv("OPENAI_MODEL"):
         st.info("AI is optional. Add OPENAI_API_KEY and OPENAI_MODEL to .env and restart the app to enable it.")
     question = st.text_input("Ask about supported KPIs", placeholder="Which assigned group had the largest visit-rate lift?")
@@ -143,7 +172,7 @@ with assistant_tab:
             with st.spinner("Calculating evidence and drafting the answer…"):
                 answer, evidence = CampaignAssistant(filtered, profile).answer(question)
             st.markdown(answer)
-            with st.expander("Computed evidence"):
+            with st.expander("Numbers used for this answer"):
                 st.json(evidence)
         except AssistantConfigurationError as exc:
             st.error(str(exc))
@@ -172,7 +201,7 @@ def build_report() -> tuple[str, pd.DataFrame]:
     return "\n".join(lines), kpis
 
 with report_tab:
-    st.subheader("Export report")
+    st.subheader("Download the results")
     report_markdown, report_csv = build_report()
     st.code(report_markdown, language="markdown")
     left, right = st.columns(2)

@@ -1,19 +1,19 @@
 # CampaignLens
 
-CampaignLens is an email campaign KPI and incrementality assistant built as an
-independent portfolio project. It compares the `Mens E-Mail`, `Womens E-Mail`,
-and `No E-Mail` assigned groups in Kevin Hillstrom's public MineThatData email
-analytics challenge. The dashboard keeps observed outcomes separate from
-unsupported claims and makes every KPI denominator explicit.
+CampaignLens is a student portfolio project made with Python, pandas, and
+Streamlit. It compares the `Mens E-Mail`, `Womens E-Mail`, and `No E-Mail`
+groups in Kevin Hillstrom's public email experiment.
+
+The main idea is simple: load a CSV, check it, calculate the same KPIs for each
+group, and compare the two email groups with the no-email group.
 
 ## What it includes
 
-- Strict CSV schema and outcome validation with a visible quality profile.
-- Deterministic visit-rate, purchase-rate, average-spend, total-spend, and
-  treatment-versus-control lift calculations.
+- CSV checks for required columns, valid groups, and valid outcomes.
+- Normal Python functions for visit rate, purchase rate, average spend, total
+  spend, and lift from the control group.
 - Filters and breakdowns for available customer attributes.
-- A constrained, optional OpenAI Responses API assistant whose numbers come
-  only from allowlisted calculation tools.
+- An optional AI assistant. Python calculates the numbers; the AI explains them.
 - Markdown and CSV report exports with formulas, source, and limitations.
 
 ## Setup
@@ -56,9 +56,9 @@ Never commit `.env` or paste a key into the application source.
 
 ```text
 app.py                       Streamlit interface
-src/campaignlens/data.py     CSV loading, validation, and profiling
-src/campaignlens/metrics.py  Deterministic KPI calculations
-src/campaignlens/agent.py    Constrained Responses API integration
+src/campaignlens/data.py     Reads and checks the CSV
+src/campaignlens/metrics.py  Calculates the KPIs
+src/campaignlens/agent.py    Optional AI question answering
 scripts/profile_data.py      Reproducible local dataset profile
 docs/                        Data dictionary, KPI glossary, and user guide
 tests/                       Data and metric unit tests
@@ -86,8 +86,10 @@ Challenge](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-a
 - The app reports observed differences and does not add confidence intervals or
   claim generalizability beyond the source experiment.
 
-See [the user guide](docs/user_guide.md), [KPI glossary](docs/kpi_glossary.md),
-and [data dictionary](docs/data_dictionary.md) for details.
+For a company or interview demo, start with the
+[simple presentation notes](docs/presentation_notes.md). The
+[user guide](docs/user_guide.md), [KPI glossary](docs/kpi_glossary.md), and
+[data dictionary](docs/data_dictionary.md) contain more detail.
 
 ## Screenshot
 
