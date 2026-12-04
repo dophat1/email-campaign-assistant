@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
@@ -14,13 +15,24 @@ ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from campaignlens.agent import AssistantConfigurationError, CampaignAssistant  # noqa: E402
-from campaignlens.data import DataValidationError, KNOWN_ATTRIBUTES, load_and_validate  # noqa: E402
+from campaignlens.data import (  # noqa: E402
+    DataValidationError,
+    KNOWN_ATTRIBUTES,
+    download_original_csv,
+    load_and_validate,
+)
 from campaignlens.metrics import GROUPS, METRICS, apply_filters, breakdown_by_segment, compare_groups, group_kpis  # noqa: E402
 
 load_dotenv(ROOT / ".env")
 LOCAL_DATA = ROOT / "data" / "raw" / "hillstrom.csv"
 SOURCE_URL = "https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html"
 CSV_URL = "http://www.minethatdata.com/Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv"
+
+
+@st.cache_data(show_spinner=False)
+def get_publisher_csv() -> bytes:
+    """Cache the download so Streamlit does not fetch it on every rerun."""
+    return download_original_csv()
 
 st.set_page_config(page_title="CampaignLens", page_icon="📨", layout="wide")
 
@@ -47,19 +59,26 @@ with st.expander("How this project works"):
 with st.sidebar:
     st.header("Data")
     uploaded = st.file_uploader("Upload the original Hillstrom CSV", type="csv")
-    if LOCAL_DATA.exists() and uploaded is None:
-        st.success("Using data/raw/hillstrom.csv")
-        source = LOCAL_DATA
-    elif uploaded is not None:
+    download_error = None
+    if uploaded is not None:
         st.success("Using uploaded CSV for this session")
         source = uploaded
+    elif LOCAL_DATA.exists():
+        st.success("Using data/raw/hillstrom.csv")
+        source = LOCAL_DATA
     else:
-        source = None
-        st.info("Download the original CSV and save it as data/raw/hillstrom.csv, or upload it above.")
-        st.link_button("Open original CSV", CSV_URL)
+        try:
+            with st.spinner("Loading the original Hillstrom dataset…"):
+                source = BytesIO(get_publisher_csv())
+            st.success("Using the original dataset from the publisher")
+        except DataValidationError as exc:
+            source = None
+            download_error = str(exc)
+            st.warning(download_error)
+            st.link_button("Download the original CSV", CSV_URL)
 
 if source is None:
-    st.warning("No dataset is loaded. Add the publisher's original CSV to begin; CampaignLens never substitutes sample data.")
+    st.warning("No dataset is loaded. Upload the publisher's original CSV to continue.")
     st.stop()
 
 try:

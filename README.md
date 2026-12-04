@@ -26,10 +26,11 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Download the original CSV from the
+When the app is deployed, it tries to load the original CSV directly from the
+publisher. If that download is unavailable, the user can upload the file in the
+sidebar. For local work, download the original CSV from the
 [publisher's file link](http://www.minethatdata.com/Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv)
-and save it as `data/raw/hillstrom.csv`. Alternatively, upload the original CSV
-inside the app. If the direct download fails, open the
+and save it as `data/raw/hillstrom.csv`. If the direct download fails, open the
 [publisher description](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html)
 and follow its challenge-data link.
 

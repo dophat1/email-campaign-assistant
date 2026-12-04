@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
+from urllib.request import Request, urlopen
 
 import pandas as pd
 
@@ -13,10 +14,30 @@ REQUIRED_COLUMNS = {"segment", "visit", "conversion", "spend"}
 EXPECTED_GROUPS = {"Mens E-Mail", "Womens E-Mail", "No E-Mail"}
 BINARY_COLUMNS = ("visit", "conversion")
 KNOWN_ATTRIBUTES = ("history_segment", "recency", "newbie", "channel")
+ORIGINAL_CSV_URL = (
+    "http://www.minethatdata.com/"
+    "Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv"
+)
 
 
 class DataValidationError(ValueError):
     """Raised when a file cannot safely be analyzed as Hillstrom data."""
+
+
+def download_original_csv(url: str = ORIGINAL_CSV_URL) -> bytes:
+    """Download the publisher's CSV for use in the current app session."""
+    request = Request(url, headers={"User-Agent": "CampaignLens student project"})
+    try:
+        with urlopen(request, timeout=20) as response:
+            contents = response.read()
+    except Exception as exc:
+        raise DataValidationError(
+            "The original dataset could not be downloaded automatically. "
+            "Please upload the Hillstrom CSV in the sidebar."
+        ) from exc
+    if not contents:
+        raise DataValidationError("The publisher returned an empty CSV file.")
+    return contents
 
 
 @dataclass(frozen=True)

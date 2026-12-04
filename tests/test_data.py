@@ -3,7 +3,7 @@ from io import BytesIO
 import pandas as pd
 import pytest
 
-from campaignlens.data import DataValidationError, load_and_validate
+from campaignlens.data import DataValidationError, download_original_csv, load_and_validate
 
 
 def csv_bytes(frame: pd.DataFrame) -> BytesIO:
@@ -39,3 +39,19 @@ def test_invalid_binary_outcome_is_rejected() -> None:
     source.loc[0, "Visit"] = 2
     with pytest.raises(DataValidationError, match="only non-missing 0 and 1"):
         load_and_validate(csv_bytes(source))
+
+
+def test_empty_download_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    class EmptyResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self) -> bytes:
+            return b""
+
+    monkeypatch.setattr("campaignlens.data.urlopen", lambda *args, **kwargs: EmptyResponse())
+    with pytest.raises(DataValidationError, match="empty CSV"):
+        download_original_csv()
