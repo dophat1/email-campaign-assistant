@@ -1,6 +1,6 @@
 # CampaignLens
 
-CampaignLens is a student portfolio project made with Python, pandas, and
+CampaignLens is a project made with Python, pandas, and
 Streamlit. It compares the `Mens E-Mail`, `Womens E-Mail`, and `No E-Mail`
 groups in Kevin Hillstrom's public email experiment.
 
