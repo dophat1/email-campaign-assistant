@@ -36,8 +36,8 @@ def get_publisher_csv() -> bytes:
 
 st.set_page_config(page_title="CampaignLens", page_icon="📨", layout="wide")
 
-st.title("CampaignLens")
-st.caption("A small student project for comparing email campaign groups")
+st.title("Email Campaign Assistant")
+st.caption("An app for comparing email campaign groups")
 st.write(
     "This app compares three groups from the Hillstrom email experiment: "
     "Mens E-Mail, Womens E-Mail, and No E-Mail."

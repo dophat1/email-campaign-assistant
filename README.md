@@ -1,6 +1,6 @@
-# CampaignLens
+# Email campaign asssitant
 
-CampaignLens is a project made with Python, pandas, and
+Email campaign asssitant is a project made with Python, pandas, and
 Streamlit. It compares the `Mens E-Mail`, `Womens E-Mail`, and `No E-Mail`
 groups in Kevin Hillstrom's public email experiment.
 
